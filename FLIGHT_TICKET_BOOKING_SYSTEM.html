@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flight Ticket Booking System</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #74ebd5, #ACB6E5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      width: 90%;
+      max-width: 550px;
+    }
+
+    h2, h3 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    form label {
+      display: block;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin-top: 5px;
+    }
+
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 10px;
+      background: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .passenger-box {
+      background: #f3f3f3;
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    ul {
+      padding-left: 20px;
+    }
+
+    hr {
+      margin: 20px 0;
+    }
+
+    #timer {
+      font-size: 22px;
+      font-weight: bold;
+      color: #007bff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>✈️ Flight Ticket Booking</h2>
+
+    <!-- PAGE 1: Flight & Passenger Details -->
+    <form id="page1">
+      <h3>🛫 Flight Details</h3>
+
+      <label>Departure Airport:</label>
+      <input type="text" id="departure" placeholder="e.g. Delhi (DEL)" required>
+
+      <label>Arrival Airport:</label>
+      <input type="text" id="arrival" placeholder="e.g. Mumbai (BOM)" required>
+
+      <label>Departure Date:</label>
+      <input type="date" id="flightDate" required>
+
+      <div id="flightOptions" class="hidden">
+        <label>Select Flight:</label>
+        <select id="selectedFlight" required></select>
+      </div>
+
+      <hr>
+      <h3>👤 Passenger Information</h3>
+
+      <label>Full Name:</label>
+      <input type="text" id="name" required>
+
+      <label>Phone Number:</label>
+      <input type="tel" id="phone" required>
+
+      <label>Email ID:</label>
+      <input type="email" id="email" required>
+
+      <label>No. of Passengers:</label>
+      <input type="number" id="numPassengers" min="1" max="10" required>
+
+      <div id="passengerDetails"></div>
+
+      <button type="button" id="next1">Next ➡️</button>
+    </form>
+
+    <!-- PAGE 2: Payment Details -->
+    <form id="page2" class="hidden">
+      <h3>💳 Payment Details</h3>
+
+      <label>Payment Method:</label>
+      <select id="paymentType" required>
+        <option value="">-- Select --</option>
+        <option>UPI</option>
+        <option>Credit Card</option>
+        <option>Debit Card</option>
+      </select>
+
+      <div id="paymentFields"></div>
+
+      <button type="button" id="next2">Pay & Continue ➡️</button>
+    </form>
+
+    <!-- PAGE 3: Confirmation -->
+    <div id="page3" class="hidden">
+      <h3>✅ Booking Confirmation</h3>
+      <div id="confirmationDetails"></div>
+      <button onclick="window.print()">🧾 Print Receipt</button>
+    </div>
+  </div>
+
+  <script>
+    const page1 = document.getElementById('page1');
+    const page2 = document.getElementById('page2');
+    const page3 = document.getElementById('page3');
+    const flightDate = document.getElementById("flightDate");
+    const flightOptions = document.getElementById("flightOptions");
+    const selectedFlight = document.getElementById("selectedFlight");
+
+    // Dummy flight data
+    const flights = [
+      { id: 1, name: "IndiGo 6E-512", time: "06:00 AM", price: "₹4500" },
+      { id: 2, name: "Air India AI-302", time: "09:30 AM", price: "₹5200" },
+      { id: 3, name: "SpiceJet SG-908", time: "01:00 PM", price: "₹4800" },
+      { id: 4, name: "Vistara UK-709", time: "05:45 PM", price: "₹5500" },
+      { id: 5, name: "GoAir G8-221", time: "09:00 PM", price: "₹4700" },
+    ];
+
+    // Show flight options when date is selected
+    flightDate.addEventListener("change", () => {
+      flightOptions.classList.remove("hidden");
+      selectedFlight.innerHTML = "";
+      flights.forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = `${f.name} (${f.time}) - ${f.price}`;
+        opt.textContent = `${f.name} — ${f.time} — ${f.price}`;
+        selectedFlight.appendChild(opt);
+      });
+    });
+
+    // Passenger details
+    const numPassengers = document.getElementById("numPassengers");
+    const passengerDetails = document.getElementById("passengerDetails");
+
+    numPassengers.addEventListener("input", () => {
+      passengerDetails.innerHTML = "";
+      const count = parseInt(numPassengers.value);
+      for (let i = 1; i <= count; i++) {
+        passengerDetails.innerHTML += `
+          <div class="passenger-box">
+            <h4>Passenger ${i}</h4>
+            <label>Name:</label><input type="text" id="pname${i}" required>
+            <label>Age:</label><input type="number" id="page${i}" required>
+            <label>Gender:</label>
+            <select id="pgender${i}">
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </select>
+          </div>`;
+      }
+    });
+
+    // Next → Payment
+    document.getElementById("next1").addEventListener("click", () => {
+      const data = {
+        departure: document.getElementById("departure").value,
+        arrival: document.getElementById("arrival").value,
+        flightDate: document.getElementById("flightDate").value,
+        selectedFlight: selectedFlight.value,
+        name: document.getElementById("name").value,
+        phone: document.getElementById("phone").value,
+        email: document.getElementById("email").value,
+        passengers: []
+      };
+      const count = parseInt(numPassengers.value);
+      for (let i = 1; i <= count; i++) {
+        data.passengers.push({
+          pname: document.getElementById(`pname${i}`).value,
+          page: document.getElementById(`page${i}`).value,
+          pgender: document.getElementById(`pgender${i}`).value
+        });
+      }
+
+      if (!data.departure || !data.arrival || !data.flightDate || !data.selectedFlight || !data.name || !data.phone || !data.email || data.passengers.some(p => !p.pname)) {
+        alert("Please fill all the required details.");
+        return;
+      }
+
+      localStorage.setItem("bookingData", JSON.stringify(data));
+      page1.classList.add('hidden');
+      page2.classList.remove('hidden');
+    });
+
+    // Payment type fields
+    const paymentType = document.getElementById("paymentType");
+    const paymentFields = document.getElementById("paymentFields");
+
+    paymentType.addEventListener("change", () => {
+      const method = paymentType.value;
+      paymentFields.innerHTML = "";
+
+      if (method === "UPI") {
+        paymentFields.innerHTML = `
+          <label>UPI ID:</label>
+          <input type="text" id="upiId" placeholder="example@upi" required>`;
+      } else if (method === "Credit Card" || method === "Debit Card") {
+        paymentFields.innerHTML = `
+          <label>Card Number:</label><input type="text" id="cardNum" maxlength="16" required>
+          <label>Expiry Date:</label><input type="month" id="expiry" required>
+          <label>CVV:</label><input type="password" id="cvv" maxlength="3" required>`;
+      }
+    });
+
+    // ✅ Add 20-Second Payment Timer
+    document.getElementById("next2").addEventListener("click", () => {
+      const payData = { method: paymentType.value };
+      if (!payData.method) {
+        alert("Please select a payment method.");
+        return;
+      }
+
+      // Show payment processing and timer
+      paymentFields.innerHTML = `<h4 style="text-align:center;">Processing Payment...<br><br>⏳ <span id="timer">20</span> seconds remaining</h4>`;
+      document.getElementById("next2").disabled = true;
+
+      let timeLeft = 20;
+      const timerElement = document.getElementById("timer");
+      const countdown = setInterval(() => {
+        timeLeft--;
+        timerElement.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(countdown);
+          paymentFields.innerHTML = `<h4 style="text-align:center; color:green;">✅ Payment Successful!</h4>`;
+
+          setTimeout(() => {
+            localStorage.setItem("paymentData", JSON.stringify(payData));
+            page2.classList.add('hidden');
+            page3.classList.remove('hidden');
+
+            const bookingData = JSON.parse(localStorage.getItem("bookingData"));
+            const paymentData = JSON.parse(localStorage.getItem("paymentData"));
+            const div = document.getElementById("confirmationDetails");
+
+            div.innerHTML = `
+              <h4>Flight Information</h4>
+              <p><strong>From:</strong> ${bookingData.departure}</p>
+              <p><strong>To:</strong> ${bookingData.arrival}</p>
+              <p><strong>Date:</strong> ${bookingData.flightDate}</p>
+              <p><strong>Selected Flight:</strong> ${bookingData.selectedFlight}</p>
+
+              <h4>Passenger Details</h4>
+              <p><strong>Booked By:</strong> ${bookingData.name}</p>
+              <p><strong>Phone:</strong> ${bookingData.phone}</p>
+              <p><strong>Email:</strong> ${bookingData.email}</p>
+
+              <h4>Passengers:</h4>
+              <ul>${bookingData.passengers.map(p => `<li>${p.pname} (${p.page}, ${p.pgender})</li>`).join('')}</ul>
+
+              <h4>Payment Method:</h4>
+              <p>${paymentData.method}</p>
+
+              <h4>Status:</h4>
+              <p>🎉 Booking Confirmed! Have a safe journey.</p>`;
+          }, 1000);
+        }
+      }, 1000);
+    });
+  </script>
+
+</body>
+</html>
